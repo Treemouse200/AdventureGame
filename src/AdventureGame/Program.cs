@@ -32,8 +32,6 @@ public class Program
 
       string normalized = NormalizeInput(Console.ReadLine());
 
-      Console.WriteLine("------------------------------------");
-
       if (normalized.Length == 0)
       {
         Console.WriteLine($"Enter {GO} <direction>, {LOOK}, or {QUIT}.");
@@ -42,7 +40,6 @@ public class Program
 
       string[] words = normalized.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
       string command = words[0];
-
 
       if (command == QUIT)
       {
