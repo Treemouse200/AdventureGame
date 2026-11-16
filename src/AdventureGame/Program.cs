@@ -24,9 +24,13 @@ public class Program
 
     Item oldCoin = new Item("Old Coin", "A tarnished coin stamped with a forgotten crest.");
     Item brassToken = new Item("Brass Token", "A square brass token etched with a small tower.");
+    Item pin = new Item("Pin", "A pointy sewing pin.");
+    Item key = new Item("Rusty Key", "A key that seen better days. The elements were not kind to it.");
 
+    entrance.PlaceItem(key);
     gallery.PlaceItem(oldCoin);
     archive.PlaceItem(brassToken);
+    workshop.PlaceItem(pin);
 
     Player player = new Player(entrance);
 
