@@ -9,20 +9,29 @@ public class Program
   public const string QUIT = "QUIT";
   public const string GO = "GO";
   public const string LOOK = "LOOK";
+  public const string TAKE = "TAKE";
 
   public static void Main()
   {
     Room entrance = new Room("Entrance", "A dry stone chamber with daylight spilling through the doorway.");
     Room gallery = new Room("Gallery", "A long gallery lined with faded banners.");
     Room archive = new Room("Archive", "An archive whose shelves hold dust-covered chronicles.");
+    Room workshop = new Room("Workshop", "An abandoned store that produces and sells armaments.");
 
     entrance.Connect(EAST, gallery);
+    entrance.Connect("SOUTH", workshop);
     gallery.Connect(NORTH, archive);
+
+    Item oldCoin = new Item("Old Coin", "A tarnished coin stamped with a forgotten crest.");
+    Item brassToken = new Item("Brass Token", "A square brass token etched with a small tower.");
+
+    gallery.PlaceItem(oldCoin);
+    archive.PlaceItem(brassToken);
 
     Player player = new Player(entrance);
 
-    Console.WriteLine("Adventure Game — Movement Lab");
-    Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {QUIT}.");
+    Console.WriteLine("Adventure Game — Item Transfer Lab");
+    Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, or {QUIT}.");
 
     ShowRoom(player.CurrentRoom);
 
@@ -32,14 +41,17 @@ public class Program
 
       string normalized = NormalizeInput(Console.ReadLine());
 
+      Console.WriteLine("------------------------------------");
+
       if (normalized.Length == 0)
       {
-        Console.WriteLine($"Enter {GO} <direction>, {LOOK}, or {QUIT}.");
+        Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, or {QUIT}.");
         continue;
       }
 
       string[] words = normalized.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
       string command = words[0];
+
 
       if (command == QUIT)
       {
@@ -55,6 +67,7 @@ public class Program
 
       if (command == LOOK)
       {
+
         if (words.Length != 1)
         {
           Console.WriteLine($"{LOOK} takes no arguments.");
@@ -64,6 +77,8 @@ public class Program
         ShowRoom(player.CurrentRoom);
         continue;
       }
+
+
 
       if (command == GO)
       {
@@ -89,7 +104,21 @@ public class Program
         continue;
       }
 
-      Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, or {QUIT}.");
+      if (command == TAKE)
+      {
+        if (words.Length < 2)
+        {
+          Console.WriteLine($"Use {TAKE} followed by an item name.");
+          continue;
+        }
+
+        string itemName = string.Join(" ", words, 1, words.Length - 1);
+        player.TryTake(itemName, out string message);
+        Console.WriteLine(message);
+        continue;
+      }
+
+      Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, or {QUIT}.");
     }
   }
 
@@ -105,6 +134,7 @@ public class Program
     Console.WriteLine($"  {SOUTH}: {room.South?.Name ?? "(none)"}");
     Console.WriteLine($"   {EAST}: {room.East?.Name ?? "(none)"}");
     Console.WriteLine($"   {WEST}: {room.West?.Name ?? "(none)"}");
+    Console.WriteLine($"  Items: {room.Item?.Name ?? "(none)"}");
   }
 
   public static void PreviewExit(Room fromRoom, string direction)

@@ -6,6 +6,7 @@ public class Room
 {
   public string Name { get; }
   public string Description { get; set; }
+  public Item? Item { get; private set; }
 
   public Room? North { get; private set; }
   public Room? South { get; private set; }
@@ -16,6 +17,16 @@ public class Room
   {
     Name = name;
     Description = description;
+  }
+
+  public void PlaceItem(Item item)
+  {
+    Item = item ?? throw new ArgumentNullException(nameof(item));
+  }
+
+  public void RemoveItem()
+  {
+    Item = null;
   }
 
   public Room? GetNeighbor(string direction)
