@@ -1,93 +1,57 @@
-using static Program;
-
 namespace AdventureGame.Tests;
 
-public class TakeTests
+public class ItemTests
 {
-  private static (Room Entrance, Room Gallery, Room Archive, Player Player, Item Coin, Item Token) CreateScenario()
+  [Fact]
+  public void Constructor_CreatesDistinctObjectsWithEqualNames()
   {
-    var (entrance, gallery, archive) = RoomTests.CreateDungeon();
+    Item first = new Item("Old Coin", "A tarnished coin.");
+    Item second = new Item("Old Coin", "A tarnished coin.");
+
+    Assert.Equal(first.Name, second.Name);
+    Assert.Equal(first.Description, second.Description);
+    Assert.NotSame(first, second);
+  }
+
+  [Theory]
+  [InlineData(null)]
+  [InlineData("")]
+  [InlineData("  ")]
+  public void Constructor_RejectsBlankNames(string? name)
+  {
+    Assert.Throws<ArgumentException>(() => new Item(name!, "A collectible."));
+  }
+
+  [Fact]
+  public void Room_StoresOriginalReferencesAndRejectsDuplicatePlacement()
+  {
+    var (_, gallery, _) = RoomTests.CreateDungeon();
     Item coin = new Item("Old Coin", "A tarnished coin.");
-    Item token = new Item("Brass Token", "A brass token.");
+    Item ring = new Item("Copper Ring", "A copper ring.");
+
     gallery.PlaceItem(coin);
-    archive.PlaceItem(token);
-    Player player = new Player(entrance);
-    return (entrance, gallery, archive, player, coin, token);
+    gallery.PlaceItem(ring);
+
+    Assert.Equal(2, gallery.Items.Count);
+    Assert.Same(coin, gallery.Items[0]);
+    Assert.Same(ring, gallery.Items[1]);
+    Assert.Same(coin, gallery.FindItem("old coin"));
+    Assert.Throws<InvalidOperationException>(() => gallery.PlaceItem(coin));
+    Assert.Equal(2, gallery.Items.Count);
   }
 
   [Fact]
-  public void TryTake_FromCurrentRoomTransfersOriginalReference()
+  public void PublicCollectionViews_RejectDirectAdditions()
   {
-    var (_, gallery, _, player, coin, _) = CreateScenario();
+    var (_, gallery, _) = RoomTests.CreateDungeon();
+    Item coin = new Item("Old Coin", "A tarnished coin.");
+    Player player = new Player(gallery);
+    IList<Item> roomView = (IList<Item>)gallery.Items;
+    IList<Item> inventoryView = (IList<Item>)player.Inventory;
 
-    Assert.True(player.TryMove(EAST, out _));
-    bool taken = player.TryTake("Old Coin", out string message);
-    Assert.True(taken);
-    Assert.Equal("You take the Old Coin.", message);
-    Assert.Null(gallery.Item);
-    Assert.Same(coin, player.HeldItem);
-    Assert.Same(gallery, player.CurrentRoom);
-  }
-
-  [Fact]
-  public void TryTake_RejectsItemInAnotherRoom()
-  {
-    var (entrance, gallery, _, player, coin, _) = CreateScenario();
-
-    Assert.False(player.TryTake("Old Coin", out _));
-    Assert.Same(entrance, player.CurrentRoom);
-    Assert.Null(player.HeldItem);
-    Assert.Same(coin, gallery.Item);
-  }
-
-  [Fact]
-  public void TryTake_RejectsUnknownNameWithoutChangingRoom()
-  {
-    var (_, gallery, _, player, coin, _) = CreateScenario();
-
-    Assert.True(player.TryMove(EAST, out _));
-    Assert.False(player.TryTake("Excalibur", out _));
-    Assert.Same(coin, gallery.Item);
-    Assert.Null(player.HeldItem);
-  }
-
-  [Fact]
-  public void TryTake_RejectsRepeatedTakeWithoutDuplicatingItem()
-  {
-    var (_, gallery, _, player, coin, _) = CreateScenario();
-
-    Assert.True(player.TryMove(EAST, out _));
-    Assert.True(player.TryTake("Old Coin", out _));
-    Assert.False(player.TryTake("Old Coin", out _));
-    Assert.Null(gallery.Item);
-    Assert.Same(coin, player.HeldItem);
-  }
-
-  [Fact]
-  public void TryTake_RejectsSecondItemWhenAlreadyCarryingOne()
-  {
-    var (_, _, archive, player, coin, token) = CreateScenario();
-
-    Assert.True(player.TryMove(EAST, out _));
-    Assert.True(player.TryTake("Old Coin", out _));
-    Assert.True(player.TryMove(NORTH, out _));
-    Assert.False(player.TryTake("Brass Token", out string message));
-    Assert.Equal("You are already carrying Old Coin.", message);
-    Assert.Same(token, archive.Item);
-    Assert.Same(coin, player.HeldItem);
-  }
-
-  [Fact]
-  public void TryTake_ItemPersistsThroughMovementRoundTrip()
-  {
-    var (_, gallery, _, player, coin, _) = CreateScenario();
-
-    Assert.True(player.TryMove(EAST, out _));
-    Assert.True(player.TryTake("Old Coin", out _));
-    Assert.True(player.TryMove(NORTH, out _));
-    Assert.True(player.TryMove(SOUTH, out _));
-    Assert.Same(gallery, player.CurrentRoom);
-    Assert.Null(gallery.Item);
-    Assert.Same(coin, player.HeldItem);
+    Assert.Throws<NotSupportedException>(() => roomView.Add(coin));
+    Assert.Throws<NotSupportedException>(() => inventoryView.Add(coin));
+    Assert.Empty(gallery.Items);
+    Assert.Empty(player.Inventory);
   }
 }

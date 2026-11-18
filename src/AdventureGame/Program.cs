@@ -10,32 +10,32 @@ public class Program
   public const string GO = "GO";
   public const string LOOK = "LOOK";
   public const string TAKE = "TAKE";
+  public const string DROP = "DROP";
+  public const string INVENTORY = "INVENTORY";
 
   public static void Main()
   {
     Room entrance = new Room("Entrance", "A dry stone chamber with daylight spilling through the doorway.");
     Room gallery = new Room("Gallery", "A long gallery lined with faded banners.");
     Room archive = new Room("Archive", "An archive whose shelves hold dust-covered chronicles.");
-    Room workshop = new Room("Workshop", "An abandoned store that produces and sells armaments.");
 
     entrance.Connect(EAST, gallery);
-    entrance.Connect("SOUTH", workshop);
     gallery.Connect(NORTH, archive);
 
     Item oldCoin = new Item("Old Coin", "A tarnished coin stamped with a forgotten crest.");
+    Item copperRing = new Item("Copper Ring", "A small ring with a dull copper finish.");
     Item brassToken = new Item("Brass Token", "A square brass token etched with a small tower.");
-    Item pin = new Item("Pin", "A pointy sewing pin.");
-    Item key = new Item("Rusty Key", "A key that seen better days. The elements were not kind to it.");
 
-    entrance.PlaceItem(key);
     gallery.PlaceItem(oldCoin);
+    gallery.PlaceItem(copperRing);
     archive.PlaceItem(brassToken);
-    workshop.PlaceItem(pin);
+
+
 
     Player player = new Player(entrance);
 
-    Console.WriteLine("Adventure Game — Item Transfer Lab");
-    Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, or {QUIT}.");
+    Console.WriteLine("Adventure Game — Inventory Lab");
+    Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {QUIT}.");
 
     ShowRoom(player.CurrentRoom);
 
@@ -122,7 +122,34 @@ public class Program
         continue;
       }
 
-      Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, or {QUIT}.");
+      if (command == DROP)
+      {
+        if (words.Length < 2)
+        {
+          Console.WriteLine($"Use {DROP} followed by an item name.");
+          continue;
+        }
+
+        string itemName = string.Join(" ", words, 1, words.Length - 1);
+        player.TryDrop(itemName, out string message);
+        Console.WriteLine(message);
+        continue;
+      }
+
+      if (command == INVENTORY)
+      {
+        if (words.Length != 1)
+        {
+          Console.WriteLine($"{INVENTORY} takes no arguments.");
+          continue;
+        }
+
+        ShowInventory(player);
+        continue;
+      }
+
+      Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, or {QUIT}.");
+
     }
   }
 
@@ -138,7 +165,31 @@ public class Program
     Console.WriteLine($"  {SOUTH}: {room.South?.Name ?? "(none)"}");
     Console.WriteLine($"   {EAST}: {room.East?.Name ?? "(none)"}");
     Console.WriteLine($"   {WEST}: {room.West?.Name ?? "(none)"}");
-    Console.WriteLine($"  Items: {room.Item?.Name ?? "(none)"}");
+
+    if (room.Items.Count == 0)
+    {
+      Console.WriteLine("  Items: (none)");
+      return;
+    }
+
+    string itemList = string.Join(", ", room.Items.Select(item => item.Name));
+    Console.WriteLine($"  Items: {itemList}");
+  }
+
+  public static void ShowInventory(Player player)
+  {
+    if (player.Inventory.Count == 0)
+    {
+      Console.WriteLine("Inventory: (empty)");
+      return;
+    }
+
+    Console.WriteLine("Inventory:");
+
+    foreach (Item item in player.Inventory)
+    {
+      Console.WriteLine($"  - {item.Name}: {item.Description}");
+    }
   }
 
   public static void PreviewExit(Room fromRoom, string direction)

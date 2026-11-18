@@ -7,6 +7,12 @@ public class Item
 
   public Item(string name, string description)
   {
+
+    if (string.IsNullOrWhiteSpace(name))
+    {
+      throw new ArgumentException("Item name cannot be blank.", nameof(name));
+    }
+
     Name = name;
     Description = description;
   }
