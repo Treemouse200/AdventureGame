@@ -11,15 +11,22 @@ public class Room
   public Room? South { get; private set; }
   public Room? East { get; private set; }
   public Room? West { get; private set; }
+  public bool IsLit { get; }
 
   private readonly List<Item> _items = new List<Item>();
 
   public IReadOnlyList<Item> Items => _items.AsReadOnly();
 
-  public Room(string name, string description)
+  public Room(string name, string description) : this(name, description, true)
+  {
+
+  }
+
+  public Room(string name, string description, bool isLit)
   {
     Name = name;
     Description = description;
+    IsLit = isLit;
   }
 
 
@@ -66,6 +73,18 @@ public class Room
     };
   }
 
+  public static string GetReciprocalDirection(string? direction)
+  {
+    return direction switch
+    {
+      NORTH => SOUTH,
+      SOUTH => NORTH,
+      EAST => WEST,
+      WEST => EAST,
+      _ => throw new ArgumentException($"Use {NORTH}, {SOUTH}, {EAST}, or {WEST}.", nameof(direction))
+    };
+  }
+
   public void Connect(string direction, Room neighbor)
   {
     ArgumentNullException.ThrowIfNull(neighbor);
@@ -78,6 +97,8 @@ public class Room
       WEST => EAST,
       _ => throw new ArgumentException($"Use {NORTH}, {SOUTH}, {EAST}, or {WEST}.", nameof(direction))
     };
+
+
 
     if (ReferenceEquals(this, neighbor))
     {

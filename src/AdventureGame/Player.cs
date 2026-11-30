@@ -6,6 +6,7 @@ public class Player
 {
 
   public Room CurrentRoom { get; private set; }
+  public string? ReturnDirection { get; private set; }
   private readonly List<Item> _inventory = new List<Item>();
   public IReadOnlyList<Item> Inventory => _inventory.AsReadOnly();
 
@@ -24,12 +25,14 @@ public class Player
 
     Room? destination = CurrentRoom.GetNeighbor(direction);
 
+
     if (destination is null)
     {
       message = $"There is no exit {direction} from {CurrentRoom.Name}.";
       return false;
     }
 
+    ReturnDirection = Room.GetReciprocalDirection(direction);
     CurrentRoom = destination;
     message = $"You move {direction} to {CurrentRoom.Name}.";
     return true;
