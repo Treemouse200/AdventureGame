@@ -38,6 +38,7 @@ public class GrueCommandTests
     Assert.DoesNotContain("A Grue devours you.", output);
     Assert.Contains("You leave the dungeon.", output);
   }
+
   private static string Play(params string[] commands)
   {
     TextReader originalInput = Console.In;
