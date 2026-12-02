@@ -15,24 +15,32 @@ public class Program
   public const string TAKE = "TAKE";
   public const string DROP = "DROP";
   public const string INVENTORY = "INVENTORY";
+  public const string OPEN = "OPEN";
 
   public static void Main()
   {
     Room entrance = new Room("Entrance", "A dry stone chamber with daylight spilling through the doorway.");
     Room gallery = new Room("Gallery", "A long gallery lined with faded banners.");
     Room archive = new Room("Archive", "An archive whose shelves hold dust-covered chronicles.", false);
+    Room storage = new Room("Storage", "A small storeroom with stacked wooden crates.");
 
+    gallery.Connect(EAST, storage);
     entrance.Connect(EAST, gallery);
     gallery.Connect(NORTH, archive);
 
     Item oldCoin = new Item("Old Coin", "A tarnished coin stamped with a forgotten crest.");
     Item copperRing = new Item("Copper Ring", "A small ring with a dull copper finish.");
     Item brassToken = new Item("Brass Token", "A square brass token etched with a small tower.");
+    Lamp lamp = new Lamp("Lamp", "A sturdy oil lamp with a metal switch.");
+    Item ironKey = new Item("Iron Key", "A cold iron key with a square bow.");
+    Door ironDoor = new Door("Iron Door", ironKey);
 
+    gallery.PlaceItem(lamp);
     gallery.PlaceItem(oldCoin);
     gallery.PlaceItem(copperRing);
     archive.PlaceItem(brassToken);
-
+    archive.PlaceItem(ironKey);
+    gallery.AttachDoor(EAST, ironDoor);
 
 
     Player player = new Player(entrance);
@@ -43,13 +51,16 @@ public class Program
       new LookCommand(),
       new TakeCommand(),
       new DropCommand(),
-      new InventoryCommand()
+      new InventoryCommand(),
+      new UseCommand(),
+      new OpenCommand()
     };
 
-    Console.WriteLine("Adventure Game — Inventory Lab");
-    Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {QUIT}.");
+    Console.WriteLine("Adventure Game — Doors and Keys Lab");
+    Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
+      $"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, {INVENTORY}, {QUIT}.");
 
-    ShowRoom(player.CurrentRoom);
+    ShowRoom(player);
 
     while (true)
     {
@@ -59,7 +70,7 @@ public class Program
       if (normalized.Length == 0)
       {
         Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
-          $"{DROP} <item name>, {INVENTORY}, or {QUIT}.");
+        $"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, {INVENTORY}, or {QUIT}.");
         continue;
       }
 
@@ -84,7 +95,7 @@ public class Program
       if (selected is null)
       {
         Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
-          $"{DROP} <item name>, {INVENTORY}, or {QUIT}.");
+        $"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, {INVENTORY}, or {QUIT}.");
         continue;
       }
 
@@ -94,13 +105,17 @@ public class Program
         continue;
       }
 
-      bool safeRetreat = verb == GO && target == player.ReturnDirection;
-
-      if (!player.CurrentRoom.IsLit && !safeRetreat)
+      if (!HasLight(player))
       {
-        Console.WriteLine(selected.DescribeInterruptedAttempt());
-        Console.WriteLine("A Grue devours you. You have been defeated.");
-        break;
+        bool safeRetreat = verb == GO && target == player.ReturnDirection;
+        bool safeLampReactivation = verb == USE && player.FindItem(target) is Lamp p_lamp && !p_lamp.IsOn;
+
+        if (!safeRetreat && !safeLampReactivation)
+        {
+          Console.WriteLine(selected.DescribeInterruptedAttempt());
+          Console.WriteLine("A Grue devours you. You have been defeated.");
+          break;
+        }
       }
 
       selected.Execute(player, target);
@@ -112,8 +127,15 @@ public class Program
     return input?.Trim().ToUpperInvariant() ?? QUIT;
   }
 
-  public static void ShowRoom(Room room)
+  public static void ShowRoom(Player player)
   {
+    if (!HasLight(player))
+    {
+      Console.WriteLine("It is dark. You cannot see the room or its contents.");
+      return;
+    }
+
+    Room room = player.CurrentRoom;
     Console.WriteLine($"{room.Name}: {room.Description}");
     Console.WriteLine($"  {NORTH}: {room.North?.Name ?? "(none)"}");
     Console.WriteLine($"  {SOUTH}: {room.South?.Name ?? "(none)"}");
@@ -122,18 +144,23 @@ public class Program
 
     if (room.Items.Count == 0)
     {
-      Console.WriteLine(" Items: (none)");
-      return;
+      Console.WriteLine("  Items: (none)");
     }
-
-    if (!room.IsLit)
+    else
     {
-      Console.WriteLine("It is dark. You cannot see the room or its contents.");
-      return;
+      string itemList = string.Join(", ", room.Items.Select(item => item.Name));
+      Console.WriteLine($"  Items: {itemList}");
     }
 
-    string itemList = string.Join(", ", room.Items.Select(item => item.Name));
-    Console.WriteLine($" Items: {itemList}");
+    foreach (string direction in new[] { NORTH, SOUTH, EAST, WEST })
+    {
+      Door? door = room.GetDoor(direction);
+      if (door is not null)
+      {
+        string state = door.IsOpen ? "open" : door.IsLocked ? "locked" : "closed";
+        Console.WriteLine($"  {direction} door: {door.Name} ({state})");
+      }
+    }
   }
 
   public static void ShowInventory(Player player)
@@ -174,6 +201,14 @@ public class Program
     if (neighbor is null)
     {
       Console.WriteLine($"There is no connected room {direction} of {fromRoom.Name}.");
+      return;
+    }
+
+    Door? door = fromRoom.GetDoor(direction);
+
+    if (door is not null && !door.IsOpen)
+    {
+      Console.WriteLine($"The {door.Name} blocks the passage {direction} from {fromRoom.Name}.");
       return;
     }
 
@@ -219,4 +254,13 @@ public class Program
 
     return null;
   }
+
+  public static bool HasLight(Player player)
+  {
+    Room room = player.CurrentRoom;
+    return room.IsLit ||
+      player.Inventory.OfType<Lamp>().Any(lamp => lamp.IsOn) ||
+      room.Items.OfType<Lamp>().Any(lamp => lamp.IsOn);
+  }
+
 }

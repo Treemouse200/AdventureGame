@@ -25,14 +25,29 @@ public class Player
 
     Room? destination = CurrentRoom.GetNeighbor(direction);
 
-
     if (destination is null)
     {
       message = $"There is no exit {direction} from {CurrentRoom.Name}.";
       return false;
     }
 
-    ReturnDirection = Room.GetReciprocalDirection(direction);
+    Door? door = CurrentRoom.GetDoor(direction);
+
+    if (door is not null && !door.IsOpen)
+    {
+      message = $"The {door.Name} is closed. You cannot pass.";
+      return false;
+    }
+
+    ReturnDirection = direction switch
+    {
+      NORTH => SOUTH,
+      SOUTH => NORTH,
+      EAST => WEST,
+      WEST => EAST,
+      _ => throw new InvalidOperationException("Unsupported movement direction.")
+    };
+
     CurrentRoom = destination;
     message = $"You move {direction} to {CurrentRoom.Name}.";
     return true;
@@ -71,6 +86,12 @@ public class Player
     _inventory.RemoveAt(matchIndex);
     message = $"You drop the {item.Name}.";
     return true;
+  }
+
+  public Item? FindItem(string itemName)
+  {
+    return _inventory.Find(item =>
+      string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase));
   }
 
 }
