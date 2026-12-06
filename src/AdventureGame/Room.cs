@@ -13,12 +13,16 @@ public class Room
   public Room? South { get; private set; }
   public Room? East { get; private set; }
   public Room? West { get; private set; }
-  private readonly Dictionary<string, Door> _doors = new Dictionary<string, Door>();
 
+  private readonly Dictionary<string, Door> _doors = new Dictionary<string, Door>();
 
   private readonly List<Item> _items = new List<Item>();
 
   public IReadOnlyList<Item> Items => _items.AsReadOnly();
+
+  private readonly List<Lever> _levers = new List<Lever>();
+
+  public IReadOnlyList<Lever> Levers => _levers.AsReadOnly();
 
   public Room(string name, string description) : this(name, description, true)
   {
@@ -178,5 +182,35 @@ public class Room
 
     _doors.Add(direction, door);
     neighbor._doors.Add(opposite, door);
+  }
+
+  public void PlaceLever(Lever lever)
+  {
+    ArgumentNullException.ThrowIfNull(lever);
+
+    if (string.IsNullOrWhiteSpace(lever.Name))
+    {
+      throw new ArgumentException("A Lever must have a name.", nameof(lever));
+    }
+
+    if (FindLever(lever.Name) is not null)
+    {
+      throw new InvalidOperationException("This room already contains a Lever with that name.");
+    }
+
+    _levers.Add(lever);
+  }
+
+  public Lever? FindLever(string name)
+  {
+    foreach (Lever lever in _levers)
+    {
+      if (string.Equals(lever.Name, name, StringComparison.OrdinalIgnoreCase))
+      {
+        return lever;
+      }
+    }
+
+    return null;
   }
 }
