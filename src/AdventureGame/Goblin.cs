@@ -46,5 +46,19 @@ public class Goblin
     return true;
   }
 
+  public bool TryDefeat(Player player, Weapon weapon, out string message)
+  {
+    ArgumentNullException.ThrowIfNull(player);
+    ArgumentNullException.ThrowIfNull(weapon);
+
+    if (!player.Carries(weapon) || !player.CurrentRoom.RemoveGoblin(this))
+    {
+      message = "There is no Goblin here to defeat, or the Weapon is not carried.";
+      return false;
+    }
+
+    message = $"You strike the {Name} with the {weapon.Name}. The {Name} is defeated.";
+    return true;
+  }
 
 }

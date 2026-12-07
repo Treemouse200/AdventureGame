@@ -16,4 +16,10 @@ public class Item
     Name = name;
     Description = description;
   }
+
+  public virtual bool TryUse(Player player, string? target, out string message)
+  {
+    message = $"You cannot use the {Name}.";
+    return false;
+  }
 }
