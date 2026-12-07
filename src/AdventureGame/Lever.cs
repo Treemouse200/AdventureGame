@@ -2,7 +2,7 @@ using System;
 
 namespace AdventureGame;
 
-public class Lever
+public class Lever : IInteractable
 {
   private readonly Room _destination;
   private readonly string _direction;
@@ -44,5 +44,12 @@ public class Lever
     Source.Connect(_direction, _destination);
     message = $"You pull the {Name}. A new passage opens to the {_direction}.";
     return true;
+  }
+
+  public string Status => IsActivated ? "activated" : "inactive";
+
+  public bool TryInteract(out string message)
+  {
+    return TryActivate(out message);
   }
 }
