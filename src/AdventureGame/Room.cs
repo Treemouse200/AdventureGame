@@ -16,8 +16,8 @@ public class Room
 
   private readonly Dictionary<string, Door> _doors = new Dictionary<string, Door>();
   private readonly List<Item> _items = new List<Item>();
-  public IReadOnlyList<Item> Items => _items.AsReadOnly();
   private readonly List<IInteractable> _interactables = new List<IInteractable>();
+  public IReadOnlyList<Item> Items => _items.AsReadOnly();
   public IReadOnlyList<IInteractable> Interactables => _interactables.AsReadOnly();
 
   public Room(string name, string description) : this(name, description, true)
