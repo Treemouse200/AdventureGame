@@ -75,7 +75,7 @@ public class Program
       new InteractCommand()
     };
 
-    Console.WriteLine("Adventure Game — Treasure and Victory");
+    Console.WriteLine("Adventure Game");
     Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
          $"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, " +
          $"{INTERACT} <object name>, {INVENTORY}, {QUIT}.");
